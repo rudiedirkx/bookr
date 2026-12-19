@@ -72,7 +72,7 @@ elseif ( isset($_POST['title'], $_POST['author'], $_POST['finished']) ) {
 }
 
 // SEARCH
-elseif ( isset($_GET['search']) ) {
+elseif ( is_string($_GET['search'] ?? null) ) {
 	$query = trim($_GET['search']);
 	$debug = !empty($_GET['debug']);
 	$data = array('query' => $query, 'matches' => array());
