@@ -5,18 +5,17 @@ require 'inc.bootstrap.php';
 if ( isset($_POST['rename']) ) {
 	$updated = 0;
 	foreach ($_POST['rename'] as $target => $sources) {
-		$db->update('books', ['author' => $target], ['user_id' => $g_user->id, 'author' => $sources]);
-		$updated += $db->affected_rows();
+		db()->update('books', ['author' => $target], ['user_id' => user()->id, 'author' => $sources]);
+		$updated += db()->affected_rows();
 	}
 
 	set_message("Updated " . $updated . " rows");
 	do_redirect('authors');
-	exit;
 }
 
 include 'tpl.header.php';
 
-$authors = $db->select_fields_numeric('books', 'author', ['user_id' => $g_user->id]);
+$authors = db()->select_fields_numeric('books', 'author', ['user_id' => user()->id]);
 $authors = array_filter($authors);
 natcasesort($authors);
 
@@ -54,7 +53,7 @@ foreach ( $authors as $main ) {
 	if ( !$matches[$main] ) unset($matches[$main]);
 }
 foreach ($matches as $main => $subs) {
-	if ( isset($matches[$main]) ) {
+	if ( isset($matches[$main]) ) { // @phpstan-ignore isset.offset (Keep unique per combination)
 		foreach ($subs as $sub => $match) {
 			unset($matches[$sub]);
 		}

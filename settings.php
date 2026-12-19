@@ -6,41 +6,41 @@ require 'inc.bootstrap.php';
 
 if ( isset($_POST['settings']) ) {
 	$settings = array_filter((array) $_POST['settings']);
-	$g_user->update(['settings' => json_encode([
-		'summary' => (bool) @$settings['summary'],
-		'summary_in_list' => (bool) @$settings['summary_in_list'],
-		'notes' => (bool) @$settings['notes'],
-		'notes_in_list' => (bool) @$settings['notes_in_list'],
-		'rating' => (bool) @$settings['rating'],
-		'labels' => (bool) @$settings['labels'],
-		'pubyear' => (bool) @$settings['pubyear'],
-		'started' => (bool) @$settings['started'],
-		'pages' => (bool) @$settings['pages'],
-		'pages_in_list' => (bool) @$settings['pages_in_list'],
+	user()->update(['settings' => json_encode([
+		'summary' => !empty($settings['summary']),
+		'summary_in_list' => !empty($settings['summary_in_list']),
+		'notes' => !empty($settings['notes']),
+		'notes_in_list' => !empty($settings['notes_in_list']),
+		'rating' => !empty($settings['rating']),
+		'labels' => !empty($settings['labels']),
+		'pubyear' => !empty($settings['pubyear']),
+		'started' => !empty($settings['started']),
+		'pages' => !empty($settings['pages']),
+		'pages_in_list' => !empty($settings['pages_in_list']),
 	])]);
-	return do_redirect('settings');
+	do_redirect('settings');
 }
 
 if ( isset($_POST['password']) ) {
-	$g_user->update([
+	user()->update([
 		'password' => password_hash($_POST['password'], PASSWORD_DEFAULT),
 	]);
-	return do_redirect('index');
+	do_redirect('index');
 }
 
 include 'tpl.header.php';
 
-$checked = function($setting) use ($g_user) {
-	return $g_user->{"setting_$setting"} ? 'checked' : '';
+$checked = function($setting) {
+	return user()->{"setting_$setting"} ? 'checked' : '';
 };
 
-$ratings = $db->fetch_fields("
+$ratings = db()->fetch_fields("
 	SELECT rating, count(1) num
 	FROM books
 	WHERE user_id = ? AND rating IS NOT NULL
 	GROUP BY rating
 	ORDER BY rating DESC
-", [$g_user->id]);
+", [user()->id]);
 
 $checkboxes = [
 	'summary' => "Summary",

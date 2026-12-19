@@ -4,9 +4,8 @@ use rdx\bookr\User;
 
 require 'inc.bootstrap.php';
 
-if ($g_user) {
+if (user()) {
 	do_redirect('index');
-	exit;
 
 }
 
@@ -14,11 +13,11 @@ if ( isset($_POST['username'], $_POST['password']) ) {
 	$user = User::fromAuth($_POST['username'], $_POST['password']);
 	if ( $user ) {
 		$_SESSION['login']['id'] = $user->id;
-		return do_redirect('index');
+		do_redirect('index');
 	}
 
 	set_message("Invalid login.", 'error');
-	return do_redirect('login');
+	do_redirect('login');
 }
 
 include 'tpl.header.php';

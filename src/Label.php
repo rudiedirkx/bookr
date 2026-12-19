@@ -6,7 +6,8 @@ class Label extends UserModel {
 
 	static public $_table = 'labels';
 
-	static protected $allSorted;
+	/** @var array<int, self> */
+	static protected array $allSorted;
 
 
 
@@ -20,7 +21,11 @@ class Label extends UserModel {
 
 
 
-	static public function names( array $ids, ?Category $category = null ) {
+	/**
+	 * @param list<int> $ids
+	 * @return array<int, string>
+	 */
+	static public function names( array $ids, ?Category $category = null ) : array {
 		$all = self::allSorted();
 		if ( $category ) {
 			$all = array_filter($all, function(Label $label) use ($category) {
@@ -31,8 +36,11 @@ class Label extends UserModel {
 		return self::options($enabled);
 	}
 
-	static public function allSorted( $withDisabled = false ) {
-		if ( self::$allSorted === null ) {
+	/**
+	 * @return array<int, self>
+	 */
+	static public function allSorted( bool $withDisabled = false ) : array {
+		if ( !isset(self::$allSorted) ) {
 			$enabled = $withDisabled ? '1' : "enabled = '1'";
 			self::$allSorted = self::all("$enabled ORDER BY (SELECT weight FROM categories WHERE id = category_id), weight");
 		}

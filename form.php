@@ -4,23 +4,25 @@ use rdx\bookr\Book;
 use rdx\bookr\Category;
 use rdx\bookr\Label;
 use rdx\bookr\Model;
+use rdx\bookr\search\Provider;
 
 require 'inc.bootstrap.php';
+
+/** @var list<Provider> $g_searchers */
 
 // sleep(1);
 // return do_redirect('oele');
 
-$id = @$_GET['id'];
+$id = $_GET['id'] ?? null;
 $book = $id ? Book::find($id) : null;
 
-$_action = @$_POST['_action'] ?: 'save';
+$_action = $_POST['_action'] ?? 'save';
 
 // DELETE
 if ( $book && $_action == 'delete' ) {
 	$book->delete();
 
 	do_redirect('index');
-	exit;
 }
 
 // SAVE
@@ -30,15 +32,15 @@ elseif ( isset($_POST['title'], $_POST['author'], $_POST['finished']) ) {
 		'author' => trim($_POST['author']),
 	);
 
-	isset($_POST['rating']) and $data['rating'] = (int) $_POST['rating'] ?: null;
-	isset($_POST['summary']) and $data['summary'] = trim($_POST['summary']);
-	isset($_POST['notes']) and $data['notes'] = trim($_POST['notes']);
-	empty($_POST['isbn10']) or $data['isbn10'] = trim($_POST['isbn10']);
-	empty($_POST['isbn13']) or $data['isbn13'] = trim($_POST['isbn13']);
-	isset($_POST['pubyear']) and $data['pubyear'] = (int) trim($_POST['pubyear']) ?: null;
-	isset($_POST['pages']) and $data['pages'] = (int) trim($_POST['pages']) ?: null;
+	if ( isset($_POST['rating']) ) $data['rating'] = (int) $_POST['rating'] ?: null;
+	if ( isset($_POST['summary']) ) $data['summary'] = trim($_POST['summary']);
+	if ( isset($_POST['notes']) ) $data['notes'] = trim($_POST['notes']);
+	if ( !empty($_POST['isbn10']) ) $data['isbn10'] = trim($_POST['isbn10']);
+	if ( !empty($_POST['isbn13']) ) $data['isbn13'] = trim($_POST['isbn13']);
+	if ( isset($_POST['pubyear']) ) $data['pubyear'] = (int) trim($_POST['pubyear']) ?: null;
+	if ( isset($_POST['pages']) ) $data['pages'] = (int) trim($_POST['pages']) ?: null;
 
-	if ( $g_user->setting_labels ) {
+	if ( user()->setting_labels ) {
 		if ( isset($_POST['labels']) ) {
 			$data['label_ids'] = array_merge(...array_map('array_filter', $_POST['labels']));
 		}
@@ -52,27 +54,21 @@ elseif ( isset($_POST['title'], $_POST['author'], $_POST['finished']) ) {
 
 		$year = (int) $_POST[$name]['year'];
 		$month = (int) $_POST[$name]['month'];
-		$data[$name] = $year ? implode('-', array(
-			str_pad($year ?: '0', 4, '0', STR_PAD_LEFT),
-			str_pad($month ?: '0', 2, '0', STR_PAD_LEFT),
-			'00',
-		)) : null;
+		$data[$name] = $year ? sprintf('%04d-%02d-00', $year, $month) : null;
 	}
 
 	if ( $book ) {
 		$book->update($data);
 	}
 	else {
-		$id = Book::insert($data);
+		$id = Book::create($data)->id;
 	}
 
 	if ( !empty($_POST['another']) ) {
 		do_redirect('form', ['another' => 1]);
-		exit;
 	}
 
 	do_redirect('index', array('hilited' => $id));
-	exit;
 }
 
 // SEARCH
@@ -97,11 +93,11 @@ elseif ( isset($_GET['search']) ) {
 
 include 'tpl.header.php';
 
-if ($g_user->setting_labels) {
+if (user()->setting_labels) {
 	Category::all('1');
 	$labels = Label::allSorted();
 	$defaultLabelIds = array_keys(array_filter($labels, function(Label $label) {
-		return $label->default_on;
+		return (bool) $label->default_on;
 	}));
 	$labelChecked = function(Label $label) use ($book, $defaultLabelIds) {
 		return in_array($label->id, $book ? $book->label_ids : $defaultLabelIds) ? 'checked' : '';
@@ -111,10 +107,12 @@ if ($g_user->setting_labels) {
 	}, []);
 }
 else {
+	$labels = [];
+	$labelChecked = function() {};
 	$categories = [];
 }
 
-$authors = $db->select_fields('books', ['author'], 'user_id = ? GROUP BY author', [$g_user->id]);
+$authors = db()->select_fields('books', ['author'], 'user_id = ? GROUP BY author', [user()->id]);
 
 $curYear = date('Y');
 $years = array_combine(range($curYear, 1990), range($curYear, 1990));
@@ -131,7 +129,7 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 <form action method="post" class="book-form">
 	<div class="p search">
 		<label for="el-search">Search:</label>
-		<input id="search" type="search" autocomplete="off" value="<?= html(trim(@$book->author . ' ' . @$book->title)) ?>" <? if (!$book): ?>autofocus<? endif ?> placeholder="Book title and/or author name..." />
+		<input id="search" type="search" autocomplete="off" value="<?= html(trim($book?->author . ' ' . $book?->title)) ?>" <? if (!$book): ?>autofocus<? endif ?> placeholder="Book title and/or author name..." />
 		<div class="results-container">
 			&nbsp;
 			<img src="images/loading16.gif" />
@@ -141,11 +139,11 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 
 	<p>
 		<label for="el-title">Title:</label>
-		<input name="title" value="<?= html(@$book->title) ?>" required />
+		<input name="title" value="<?= html($book?->title) ?>" required />
 	</p>
 	<p>
 		<label for="el-author">Author:</label>
-		<input name="author" value="<?= html(@$book->author) ?>" required list="authors" autocomplete="off" />
+		<input name="author" value="<?= html($book?->author) ?>" required list="authors" autocomplete="off" />
 	</p>
 	<? if ($book): ?>
 		<p>
@@ -153,7 +151,7 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 			<?= date(FORMAT_DATE, $book->added) ?>
 		</p>
 	<? endif ?>
-	<? if ($g_user->setting_started): ?>
+	<? if (user()->setting_started): ?>
 		<p>
 			<label for="el-started">Started on:</label>
 			<select name="started[year]"><?= $curYearOption . html_options($years, $book->started_year ?: '', '--') ?></select>
@@ -164,9 +162,9 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 		<label for="el-finished">Finished on:</label>
 		<select name="finished[year]"><?= $curYearOption . html_options($years, $book->finished_year ?: '', '--') ?></select>
 		<select name="finished[month]"><?= $curMonthOption . html_options($months, $book->finished_month ?: '', '--') ?></select>
-		<? if ($g_user->setting_rating): ?>
+		<? if (user()->setting_rating): ?>
 			&nbsp; - &nbsp;
-			<select name="rating"><?= html_options(Book::$ratings, @$book->rating, '--') ?></select>
+			<select name="rating"><?= html_options(Book::$ratings, $book?->rating, '--') ?></select>
 		<? endif ?>
 	</p>
 	<? foreach ($categories as $category): ?>
@@ -193,30 +191,30 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 			</span>
 		</p>
 	<? endforeach ?>
-	<? if ($g_user->setting_pubyear): ?>
+	<? if (user()->setting_pubyear): ?>
 		<p>
 			<label for="el-pubyear">Pub.year:</label>
-			<input name="pubyear" value="<?= html(@$book->pubyear) ?>" type="number" class="pubyear" />
+			<input name="pubyear" value="<?= html($book?->pubyear) ?>" type="number" class="pubyear" />
 		</p>
 	<? endif ?>
-	<? if ($g_user->setting_pages): ?>
+	<? if (user()->setting_pages): ?>
 		<p>
 			<label for="el-pages">Pages:</label>
-			<input name="pages" value="<?= html(@$book->pages) ?>" type="number" min="0" class="pages" />
+			<input name="pages" value="<?= html($book?->pages) ?>" type="number" min="0" class="pages" />
 		</p>
 	<? endif ?>
 	<p hidden>
 		<label for="el-isbn10">ISBN 10:</label>
-		<input name="isbn10" value="<?= html(@$book->isbn10) ?>" />
+		<input name="isbn10" value="<?= html($book?->isbn10) ?>" />
 	</p>
 	<p hidden>
 		<label for="el-isbn13">ISBN 13:</label>
-		<input name="isbn13" value="<?= html(@$book->isbn13) ?>" />
+		<input name="isbn13" value="<?= html($book?->isbn13) ?>" />
 	</p>
-	<? if ($g_user->setting_summary): ?>
+	<? if (user()->setting_summary): ?>
 		<p>
 			<label for="el-summary">Summary:</label><br />
-			<textarea name="summary" rows="8"><?= html(@$book->summary) ?></textarea>
+			<textarea name="summary" rows="8"><?= html($book?->summary) ?></textarea>
 		</p>
 	<? else: ?>
 		<p hidden>
@@ -224,10 +222,10 @@ $curMonthOption = html_options([$curMonth => $months[$curMonth]]);
 			<output name="summary"></output>
 		</p>
 	<? endif ?>
-	<? if ($g_user->setting_notes): ?>
+	<? if (user()->setting_notes): ?>
 		<p>
 			<label for="el-notes">Personal notes:</label><br />
-			<textarea name="notes" rows="3"><?= html(@$book->notes) ?></textarea>
+			<textarea name="notes" rows="3"><?= html($book?->notes) ?></textarea>
 		</p>
 	<? endif ?>
 

@@ -27,52 +27,55 @@ class User extends Model {
 		return null;
 	}
 
-	protected function getSetting( $setting, $default = null ) {
+	protected function getSetting( string $setting, mixed $default = null ) : mixed {
 		$settings = $this->settings_array;
 		return $settings[$setting] ?? $default;
 	}
 
-	protected function get_settings_array() {
+	/**
+	 * @return AssocArray
+	 */
+	protected function get_settings_array() : array {
 		return json_decode($this->settings, true) ?: [];
 	}
 
-	protected function get_setting_started() {
+	protected function get_setting_started() : bool {
 		return (bool) $this->getSetting('started', false);
 	}
 
-	protected function get_setting_summary() {
+	protected function get_setting_summary() : bool {
 		return (bool) $this->getSetting('summary', true);
 	}
 
-	protected function get_setting_summary_in_list() {
+	protected function get_setting_summary_in_list() : bool {
 		return (bool) $this->getSetting('summary_in_list', true) && $this->setting_summary;
 	}
 
-	protected function get_setting_notes() {
+	protected function get_setting_notes() : bool {
 		return (bool) $this->getSetting('notes', true);
 	}
 
-	protected function get_setting_notes_in_list() {
+	protected function get_setting_notes_in_list() : bool {
 		return (bool) $this->getSetting('notes_in_list', true) && $this->setting_notes;
 	}
 
-	protected function get_setting_rating() {
+	protected function get_setting_rating() : bool {
 		return (bool) $this->getSetting('rating', false);
 	}
 
-	protected function get_setting_labels() {
+	protected function get_setting_labels() : bool {
 		return (bool) $this->getSetting('labels', false);
 	}
 
-	protected function get_setting_pubyear() {
+	protected function get_setting_pubyear() : bool {
 		return (bool) $this->getSetting('pubyear', true);
 	}
 
-	protected function get_setting_pages() {
+	protected function get_setting_pages() : bool {
 		return (bool) $this->getSetting('pages', false);
 	}
 
-	protected function get_setting_pages_in_list() {
+	protected function get_setting_pages_in_list() : bool {
 		return (bool) $this->getSetting('pages_in_list', false);
 	}
 

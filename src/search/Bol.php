@@ -4,11 +4,9 @@ namespace rdx\bookr\search;
 
 class Bol implements Provider {
 
-	protected $apiKey;
-
-	public function __construct( $apiKey ) {
-		$this->apiKey = $apiKey;
-	}
+	public function __construct(
+		protected string $apiKey,
+	) {}
 
 	public function search( string $text, bool $debug = false ) : array {
 		$params = array(
@@ -28,7 +26,7 @@ class Bol implements Provider {
 			print_r($response);
 		}
 
-		$products = (array) @$response['products'];
+		$products = (array) ($response['products'] ?? []);
 
 		$had = $results = [];
 		foreach ( $products as $product ) {
@@ -40,8 +38,8 @@ class Bol implements Provider {
 				$had[$key] = 1;
 
 				$isbn10 = $isbn13 = $pages = $pubyear = null;
-				foreach ( (array) @$product['attributeGroups'] as $group ) {
-					foreach ( (array) @$group['attributes'] as $attribute ) {
+				foreach ( (array) ($product['attributeGroups'] ?? []) as $group ) {
+					foreach ( (array) ($group['attributes'] ?? []) as $attribute ) {
 						if ( strtolower($attribute['label']) == 'isbn10' ) {
 							$isbn10 = trim($attribute['value']);
 						}
@@ -59,20 +57,20 @@ class Bol implements Provider {
 					}
 				}
 
-				$results[] = [
-					'source' => 'bol',
-					'id' => trim($product['id']),
-					'title' => trim($product['title']),
-					'subtitle' => trim(@$product['subtitle']),
-					'author' => trim(@$product['specsTag']),
-					'rating' => isset($product['rating']) ? round($product['rating'] / 5) : null,
-					'classification' => trim(@$product['summary']),
-					'summary' => trim(preg_replace('#(<br[^>]*>)+#', "\n\n", @$product['shortDescription'])),
-					'isbn10' => $isbn10,
-					'isbn13' => $isbn13,
-					'pages' => $pages,
-					'pubyear' => $pubyear,
-				];
+				$results[] = new SearchResult(
+					'bol',
+					trim($product['id']),
+					trim($product['title']),
+					trim($product['specsTag'] ?? ''),
+					subtitle: trim($product['subtitle'] ?? ''),
+					rating: isset($product['rating']) ? round($product['rating'] / 5) : null,
+					// classification: trim($product['summary'] ?? ''),
+					summary: trim(preg_replace('#(<br[^>]*>)+#', "\n\n", $product['shortDescription'] ?? '')),
+					isbn10: $isbn10,
+					isbn13: $isbn13,
+					pages: $pages,
+					pubyear: $pubyear,
+				);
 			}
 		}
 

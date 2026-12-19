@@ -20,7 +20,7 @@ header('Content-type: text/html; charset=utf-8');
 
 <body>
 
-<? if ($g_user): ?>
+<? if (user()): ?>
 	<p class="menu">
 		<a href="index.php">Library</a> |
 		<a href="form.php">Add</a> |

@@ -6,7 +6,10 @@ class Category extends UserModel {
 
 	static public $_table = 'categories';
 
-	static public function allSorted() {
+	/**
+	 * @return array<self>
+	 */
+	static public function allSorted() : array {
 		return self::all('1 ORDER BY weight');
 	}
 

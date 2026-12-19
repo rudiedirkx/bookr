@@ -10,14 +10,8 @@ require 'env.php';
 const FORMAT_DATETIME = "j M 'y H:i";
 const FORMAT_DATE = "j M 'y";
 
-// db connection
-$db = db_sqlite::open(array('database' => DB_FILE));
-if ( !$db ) {
-	exit('No database connecto...');
-}
-
+$db = new db_sqlite(DB_FILE);
 Model::$_db = $db;
-
 $db->ensureSchema(require 'inc.db-schema.php');
 
 session_name('bookrsession');
@@ -36,13 +30,12 @@ if ( !$g_user && !in_array(basename($_SERVER['SCRIPT_NAME']), ['login.php', 'log
 		set_message("You must log in.", 'error');
 	}
 	do_redirect('login');
-	exit;
 }
 
-/** @var Provider[] */
-$g_searchers = array_map(function(array $args) {
+/** @var list<Provider> $g_searchers */
+$g_searchers = array_values(array_map(function(array $args) {
 	return new $args[0](...array_slice($args, 1));
-}, BOOKR_SEARCHERS);
+}, BOOKR_SEARCHERS));
 
 header('Access-Control-Expose-Headers: Location');
 header('Content-type: text/plain; charset=utf-8');

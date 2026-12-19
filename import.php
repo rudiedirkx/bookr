@@ -32,11 +32,11 @@ if ( isset($_FILES['csv']) ) {
 	$stats = array('dateless' => 0, 'imported' => 0);
 	foreach ($data as $line => $row) {
 		$book = array(
-			'user_id' => $g_user->id,
-			'title' => trim(@$row['title'], ' .'),
-			'author' => trim(@$row['author'], ' .'),
-			'notes' => trim(@$row['notes']),
-			'rating' => (int) trim(@$row['rating']) ?: null,
+			'user_id' => user()->id,
+			'title' => trim($row['title'] ?? '', ' .'),
+			'author' => trim($row['author'] ?? '', ' .'),
+			'notes' => trim($row['notes'] ?? ''),
+			'rating' => (int) trim($row['rating'] ?? '') ?: null,
 			'added' => time(),
 			'import' => $importId,
 		);
@@ -57,7 +57,7 @@ if ( isset($_FILES['csv']) ) {
 		}
 
 		// ISBN
-		if ( $isbn = trim(@$row['isbn']) ) {
+		if ( $isbn = trim($row['isbn'] ?? '') ) {
 			if ( strlen($isbn) >= 12 ) {
 				$book['isbn13'] = $isbn;
 			}
@@ -67,7 +67,7 @@ if ( isset($_FILES['csv']) ) {
 		}
 
 		// ADDED
-		if ( $added = trim(@$row['added']) ) {
+		if ( $added = trim($row['added'] ?? '') ) {
 			if ( $utc = strtotime($added) ) {
 				$book['added'] = $utc;
 			}
@@ -75,7 +75,7 @@ if ( isset($_FILES['csv']) ) {
 
 		// FINISHED
 		$year = $month = 0;
-		$date = preg_replace('# {2,}#', ' ', trim(preg_replace('#[^a-z0-9-]#', ' ', strtolower(@$row['finished']))));
+		$date = preg_replace('# {2,}#', ' ', trim(preg_replace('#[^a-z0-9-]#', ' ', strtolower($row['finished'] ?? ''))));
 		if ( !$date ) {
 			// No date is fine
 			$stats['dateless']++;
@@ -107,7 +107,7 @@ if ( isset($_FILES['csv']) ) {
 		$book['finished'] = $year ? str_pad($year, 4, '0', STR_PAD_LEFT) . '-' . str_pad($month, 2, '0', STR_PAD_LEFT) . '-00' : null;
 
 		// LABELS
-		if ( $labels = array_filter(array_map('trim', explode(',', @$row['labels']))) ) {
+		if ( $labels = array_filter(array_map('trim', explode(',', $row['labels'] ?? ''))) ) {
 			$book['label_ids'] = [];
 
 			foreach ( $labels as $label ) {
@@ -132,11 +132,11 @@ if ( isset($_FILES['csv']) ) {
 		exit;
 	}
 
-	$db->begin();
+	db()->begin();
 	foreach ($books as $book) {
-		Book::insert($book);
+		Book::create($book);
 	}
-	$db->commit();
+	db()->commit();
 
 	$msg = implode("\n", array(
 		$stats['imported'] . " books imported",
@@ -145,27 +145,25 @@ if ( isset($_FILES['csv']) ) {
 	));
 	set_message($msg);
 	do_redirect('index');
-	exit;
 }
 
 elseif ( isset($_GET['undo']) ) {
-	$db->delete('books', ['user_id' => $g_user->id, 'import' => $_GET['undo']]);
-	$num = $db->affected_rows();
+	db()->delete('books', ['user_id' => user()->id, 'import' => $_GET['undo']]);
+	$num = db()->affected_rows();
 
 	set_message("Deleted $num books.");
 	do_redirect('import');
-	exit;
 }
 
 include 'tpl.header.php';
 
-$imports = $db->fetch("
+$imports = db()->fetch("
 	SELECT import, COUNT(1) AS num
 	FROM books
 	WHERE user_id = ? AND import IS NOT NULL
 	GROUP BY import
 	ORDER BY import DESC
-", [$g_user->id])->all();
+", [user()->id]);
 
 ?>
 <h1>Import books</h1>

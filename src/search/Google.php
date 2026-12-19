@@ -28,7 +28,7 @@ class Google implements Provider {
 		$results = [];
 		foreach ( $products as $product ) {
 			$isbn10 = $isbn13 = '';
-			foreach ( (array) @$product['volumeInfo']['industryIdentifiers'] as $iid ) {
+			foreach ( (array) ($product['volumeInfo']['industryIdentifiers'] ?? []) as $iid ) {
 				if ( $iid['type'] == 'ISBN_10' ) {
 					$isbn10 = $iid['identifier'];
 				}

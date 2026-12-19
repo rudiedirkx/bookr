@@ -12,7 +12,7 @@ $books = Book::all('1 ORDER BY added DESC, id DESC');
 Book::eager('label_ids', $books);
 $total = count($books);
 
-if ($g_user->setting_labels) {
+if (user()->setting_labels) {
 	$labels = Label::allSorted();
 	Label::eager('category', $labels);
 	Label::eager('num_books', $labels);
@@ -32,6 +32,9 @@ else {
 	$categories = [];
 }
 
+$filterText = is_string($_GET['text'] ?? null) ? $_GET['text'] : '';
+$filterLabel = is_string($_GET['label'] ?? null) ? $_GET['label'] : null;
+
 ?>
 <h1>
 	Your books
@@ -39,8 +42,8 @@ else {
 </h1>
 
 <p class="index-filters">
-	<input type="search" id="filter-text" placeholder="Author &amp; Title" autocomplete="off" value="<?= html(@$_GET['text']) ?>" />
-	<select id="filter-label"><?= html_options($labelOptions, @$_GET['label'], '-- Label') ?></select>
+	<input type="search" id="filter-text" placeholder="Author &amp; Title" autocomplete="off" value="<?= html($filterText) ?>" />
+	<select id="filter-label"><?= html_options($labelOptions, $filterLabel, '-- Label') ?></select>
 </p>
 
 <table>
@@ -48,27 +51,27 @@ else {
 		<tr>
 			<th data-sort="author">Author</th>
 			<th>Title</th>
-			<? if ($g_user->setting_pubyear): ?>
+			<? if (user()->setting_pubyear): ?>
 				<th data-sort="pubyear" data-desc class="hide-on-small" align="right">Pub.year</th>
 			<? endif ?>
-			<? if ($g_user->setting_pages_in_list): ?>
+			<? if (user()->setting_pages_in_list): ?>
 				<th data-sort="pages_in_list" data-desc class="hide-on-small" align="right">Pages</th>
 			<? endif ?>
 			<th data-sort="added" data-desc data-sorting="desc" class="hide-on-small" align="right">Added</th>
 			<th data-sort="started" data-desc class="hide-on-small" align="right">Started</th>
 			<th data-sort="finished" data-desc class="hide-on-small" align="right">Finished</th>
-			<? if ($g_user->setting_rating): ?>
+			<? if (user()->setting_rating): ?>
 				<th data-sort="rating" data-desc class="hide-on-small">Rating</th>
 			<? endif ?>
-			<? if ($g_user->setting_summary_in_list || $g_user->setting_notes_in_list): ?>
+			<? if (user()->setting_summary_in_list || user()->setting_notes_in_list): ?>
 				<th class="hide-on-small">
-					<? if ($g_user->setting_summary_in_list): ?>
+					<? if (user()->setting_summary_in_list): ?>
 						Summary
 					<? endif ?>
-					<? if ($g_user->setting_summary_in_list && $g_user->setting_notes_in_list): ?>
+					<? if (user()->setting_summary_in_list && user()->setting_notes_in_list): ?>
 						&amp;
 					<? endif ?>
-					<? if ($g_user->setting_notes_in_list): ?>
+					<? if (user()->setting_notes_in_list): ?>
 						Notes
 					<? endif ?>
 				</th>
@@ -80,27 +83,27 @@ else {
 	</thead>
 	<tbody id="body">
 		<? foreach ($books as $book): ?>
-			<tr class="book rating-<?= $book->rating ?> <?= @$_GET['hilited'] == $book->id ? 'hilited' : '' ?>" data-id="<?= $book->id ?>" data-labels="<?= html(json_encode($book->int_label_ids)) ?>">
+			<tr class="book rating-<?= $book->rating ?> <?= ($_GET['hilited'] ?? null) == $book->id ? 'hilited' : '' ?>" data-id="<?= $book->id ?>" data-labels="<?= html(json_encode($book->int_label_ids)) ?>">
 				<td data-sort="author"><?= html($book->author) ?></td>
 				<td><a href="<?= get_url('form', array('id' => $book->id)) ?>"><?= html($book->title) ?></a></td>
-				<? if ($g_user->setting_pubyear): ?>
+				<? if (user()->setting_pubyear): ?>
 					<td data-sort="pubyear" class="hide-on-small" align="right"><?= html($book->pubyear) ?></td>
 				<? endif ?>
-				<? if ($g_user->setting_pages_in_list): ?>
+				<? if (user()->setting_pages_in_list): ?>
 					<td data-sort="pages_in_list" class="hide-on-small" align="right"><?= html($book->pages) ?></td>
 				<? endif ?>
 				<td data-sort="added" data-value="<?= date('Y-m-d', $book->added) ?>" class="hide-on-small" align="right" nowrap><?= date(FORMAT_DATE, $book->added) ?></td>
 				<td data-sort="started" data-value="<?= $book->started ?>" class="hide-on-small" align="right" nowrap><?= get_date($book->started) ?></td>
 				<td data-sort="finished" data-value="<?= $book->finished ?>" class="hide-on-small" align="right" nowrap><?= get_date($book->finished) ?></td>
-				<? if ($g_user->setting_rating): ?>
+				<? if (user()->setting_rating): ?>
 					<td data-sort="rating" data-value="<?= $book->rating ?>" class="hide-on-small rating" align="center" nowrap><?= $book->rating ?></td>
 				<? endif ?>
-				<? if ($g_user->setting_summary_in_list || $g_user->setting_notes_in_list): ?>
+				<? if (user()->setting_summary_in_list || user()->setting_notes_in_list): ?>
 					<td class="hide-on-small">
-						<? if ($g_user->setting_summary_in_list): ?>
+						<? if (user()->setting_summary_in_list): ?>
 							<div class="summary expandable"><?= html($book->summary) ?></div>
 						<? endif ?>
-						<? if ($g_user->setting_notes_in_list): ?>
+						<? if (user()->setting_notes_in_list): ?>
 							<div class="notes expandable"><?= html($book->notes) ?></div>
 						<? endif ?>
 					</td>
