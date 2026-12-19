@@ -1,4 +1,4 @@
-<? if (is_debug_ip()): ?>
+<? if (user()): ?>
 	<hr>
 	<details>
 		<summary>Queries (<?= count(db()->queries) ?>)</summary>

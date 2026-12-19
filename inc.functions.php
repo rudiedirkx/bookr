@@ -15,14 +15,6 @@ function get_message() : ?array {
 	return $message;
 }
 
-function get_ip() : string {
-	return $_SERVER['REMOTE_ADDR'] ?? '';
-}
-
-function is_debug_ip() : bool {
-	return defined('DEBUG_IPS') && in_array(get_ip(), DEBUG_IPS);
-}
-
 function html_asset( string $src ) : string {
 	$local = is_int(strpos($_SERVER['HTTP_HOST'], 'home.'));
 	$mobile = is_int(stripos($_SERVER['HTTP_USER_AGENT'], 'mobile'));

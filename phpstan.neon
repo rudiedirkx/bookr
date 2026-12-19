@@ -14,7 +14,6 @@ parameters:
 		- vendor/
 	dynamicConstantNames:
 		BOOKR_SEARCHERS: 'list<array{class-string<rdx\bookr\search\Provider>, ...}>'
-		DEBUG_IPS: 'list<string>'
 	rdx_dbfw:
 		aroPropertiesSchemaFile: 'inc.db-schema.php'
 	treatPhpDocTypesAsCertain: false

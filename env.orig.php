@@ -2,8 +2,6 @@
 
 use rdx\bookr\search\Bol;
 
-const DEBUG_IPS = ['127.0.0.1'];
-
 const DB_FILE = __DIR__ . '/db/bookr.sqlite3';
 
 const BOOKR_SEARCHERS = [
